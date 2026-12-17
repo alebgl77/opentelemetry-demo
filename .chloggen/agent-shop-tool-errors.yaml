@@ -1,0 +1,9 @@
+change_type: bug_fix
+
+component: agent
+
+note: >-
+  Report failed Astronomy Shop tool calls on the matching `execute_tool` span,
+  including checkout and shipping errors returned without an exception.
+
+issues: [4502]
