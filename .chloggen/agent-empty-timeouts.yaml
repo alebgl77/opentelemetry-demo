@@ -1,0 +1,9 @@
+change_type: bug_fix
+
+component: agent
+
+note: >-
+  Include the HTTPX timeout type in Astronomy Shop tool results when the
+  timeout has no message.
+
+issues: [4502]
