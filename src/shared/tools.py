@@ -51,6 +51,13 @@ def _mark_tool_span_error(tool_name: str, error_type: str) -> None:
         span.set_status(trace.StatusCode.ERROR)
 
 
+def _tool_error_detail(exc: Exception) -> str:
+    detail = str(exc)
+    if isinstance(exc, httpx.TimeoutException) and not detail:
+        return type(exc).__name__
+    return detail
+
+
 @count_tool_call
 async def get_ads(category: str):
     """Fetch promotional ads for Astronomy Shop homepage.
@@ -64,7 +71,7 @@ async def get_ads(category: str):
             return res.json()
     except Exception as e:
         _mark_tool_span_error("get_ads", type(e).__name__)
-        return f"Error fetching ads: {e}"
+        return f"Error fetching ads: {_tool_error_detail(e)}"
 
 
 @count_tool_call
@@ -85,7 +92,7 @@ async def add_to_cart(user_id: str, product_id: str, quantity: int = 1):
             return res.json()
     except Exception as e:
         _mark_tool_span_error("add_to_cart", type(e).__name__)
-        return f"Error while adding product to cart: {e}"
+        return f"Error while adding product to cart: {_tool_error_detail(e)}"
 
 
 @count_tool_call
@@ -99,7 +106,7 @@ async def get_cart(user_id: str):
             return res.json()
     except Exception as e:
         _mark_tool_span_error("get_cart", type(e).__name__)
-        return f"Error while fetching cart: {e}"
+        return f"Error while fetching cart: {_tool_error_detail(e)}"
 
 
 @count_tool_call
@@ -116,7 +123,7 @@ async def empty_cart(user_id: str):
             return res.json()
     except Exception as e:
         _mark_tool_span_error("empty_cart", type(e).__name__)
-        return f"Error while emptying cart: {e}"
+        return f"Error while emptying cart: {_tool_error_detail(e)}"
 
 
 @count_tool_call
@@ -130,7 +137,7 @@ async def list_products():
             return res.json()
     except Exception as e:
         _mark_tool_span_error("list_products", type(e).__name__)
-        return f"Error while fetching product list: {e}"
+        return f"Error while fetching product list: {_tool_error_detail(e)}"
 
 
 @count_tool_call
@@ -144,7 +151,7 @@ async def get_product(product_id: str):
             return res.json()
     except Exception as e:
         _mark_tool_span_error("get_product", type(e).__name__)
-        return f"Error while fetching product {product_id}: {e}"
+        return f"Error while fetching product {product_id}: {_tool_error_detail(e)}"
 
 
 @count_tool_call
@@ -173,7 +180,7 @@ async def checkout(checkout_person):
             return res.json()
     except Exception as e:
         _mark_tool_span_error("checkout", type(e).__name__)
-        return f"Error while performing checkout: {e}"
+        return f"Error while performing checkout: {_tool_error_detail(e)}"
 
 
 @count_tool_call
@@ -187,7 +194,7 @@ async def get_supported_currencies():
             return res.json()
     except Exception as e:
         _mark_tool_span_error("get_supported_currencies", type(e).__name__)
-        return f"Error while fetching currency list: {e}"
+        return f"Error while fetching currency list: {_tool_error_detail(e)}"
 
 
 @count_tool_call
@@ -202,7 +209,7 @@ async def get_recommendations(product_id: str):
             return res.json()
     except Exception as e:
         _mark_tool_span_error("get_recommendations", type(e).__name__)
-        return f"Error fetching recommendations: {e}"
+        return f"Error fetching recommendations: {_tool_error_detail(e)}"
 
 
 @count_tool_call
@@ -244,4 +251,4 @@ async def get_shipping_quote(items, currency_code, address):
             return res.json()
     except Exception as e:
         _mark_tool_span_error("get_shipping_quote", type(e).__name__)
-        return f"Error fetching shipping quote: {e}"
+        return f"Error fetching shipping quote: {_tool_error_detail(e)}"
