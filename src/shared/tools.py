@@ -39,6 +39,18 @@ def count_tool_call(func):
     return wrapper
 
 
+def _mark_tool_span_error(tool_name: str, error_type: str) -> None:
+    span = trace.get_current_span()
+    if (
+        isinstance(span, ReadableSpan)
+        and span.attributes.get(GEN_AI_OPERATION_NAME)
+        == GenAiOperationNameValues.EXECUTE_TOOL.value
+        and span.attributes.get(GEN_AI_TOOL_NAME) == tool_name
+    ):
+        span.set_attribute(ERROR_TYPE, error_type)
+        span.set_status(trace.StatusCode.ERROR)
+
+
 @count_tool_call
 async def get_ads(category: str):
     """Fetch promotional ads for Astronomy Shop homepage.
@@ -51,15 +63,7 @@ async def get_ads(category: str):
             res.raise_for_status()
             return res.json()
     except Exception as e:
-        span = trace.get_current_span()
-        if (
-            isinstance(span, ReadableSpan)
-            and span.attributes.get(GEN_AI_OPERATION_NAME)
-            == GenAiOperationNameValues.EXECUTE_TOOL.value
-            and span.attributes.get(GEN_AI_TOOL_NAME) == "get_ads"
-        ):
-            span.set_attribute(ERROR_TYPE, type(e).__name__)
-            span.set_status(trace.StatusCode.ERROR)
+        _mark_tool_span_error("get_ads", type(e).__name__)
         return f"Error fetching ads: {e}"
 
 
@@ -80,6 +84,7 @@ async def add_to_cart(user_id: str, product_id: str, quantity: int = 1):
             res.raise_for_status()
             return res.json()
     except Exception as e:
+        _mark_tool_span_error("add_to_cart", type(e).__name__)
         return f"Error while adding product to cart: {e}"
 
 
@@ -93,6 +98,7 @@ async def get_cart(user_id: str):
             res.raise_for_status()
             return res.json()
     except Exception as e:
+        _mark_tool_span_error("get_cart", type(e).__name__)
         return f"Error while fetching cart: {e}"
 
 
@@ -109,6 +115,7 @@ async def empty_cart(user_id: str):
                 return {"status": "success", "message": f"Cart emptied for user {user_id}"}
             return res.json()
     except Exception as e:
+        _mark_tool_span_error("empty_cart", type(e).__name__)
         return f"Error while emptying cart: {e}"
 
 
@@ -122,6 +129,7 @@ async def list_products():
             res.raise_for_status()
             return res.json()
     except Exception as e:
+        _mark_tool_span_error("list_products", type(e).__name__)
         return f"Error while fetching product list: {e}"
 
 
@@ -135,6 +143,7 @@ async def get_product(product_id: str):
             res.raise_for_status()
             return res.json()
     except Exception as e:
+        _mark_tool_span_error("get_product", type(e).__name__)
         return f"Error while fetching product {product_id}: {e}"
 
 
@@ -152,6 +161,7 @@ async def checkout(checkout_person):
         async with httpx.AsyncClient(timeout=TIMEOUT) as client:
             res = await client.post(url, json=checkout_person)
             if not res.is_success:
+                _mark_tool_span_error("checkout", str(res.status_code))
                 body = res.text.strip() or "<empty body>"
                 user_id = checkout_person.get("userId", "<unknown>")
                 return (
@@ -162,6 +172,7 @@ async def checkout(checkout_person):
                 )
             return res.json()
     except Exception as e:
+        _mark_tool_span_error("checkout", type(e).__name__)
         return f"Error while performing checkout: {e}"
 
 
@@ -175,6 +186,7 @@ async def get_supported_currencies():
             res.raise_for_status()
             return res.json()
     except Exception as e:
+        _mark_tool_span_error("get_supported_currencies", type(e).__name__)
         return f"Error while fetching currency list: {e}"
 
 
@@ -189,6 +201,7 @@ async def get_recommendations(product_id: str):
             res.raise_for_status()
             return res.json()
     except Exception as e:
+        _mark_tool_span_error("get_recommendations", type(e).__name__)
         return f"Error fetching recommendations: {e}"
 
 
@@ -207,10 +220,12 @@ async def get_shipping_quote(items, currency_code, address):
     normalised_items = []
     for it in items:
         if not isinstance(it, dict):
+            _mark_tool_span_error("get_shipping_quote", "invalid_item")
             return f"Error fetching shipping quote: invalid item {it!r}"
         product_id = it.get("productId") or it.get("product_id")
         quantity = it.get("quantity", 1)
         if not product_id:
+            _mark_tool_span_error("get_shipping_quote", "invalid_item")
             return "Error fetching shipping quote: each item must include productId"
         normalised_items.append({"productId": product_id, "quantity": quantity})
 
@@ -223,8 +238,10 @@ async def get_shipping_quote(items, currency_code, address):
         async with httpx.AsyncClient(timeout=TIMEOUT) as client:
             res = await client.get(url, params=params)
             if not res.is_success:
+                _mark_tool_span_error("get_shipping_quote", str(res.status_code))
                 body = res.text.strip() or "<empty body>"
                 return f"Shipping quote failed with HTTP {res.status_code}: {body}. "
             return res.json()
     except Exception as e:
+        _mark_tool_span_error("get_shipping_quote", type(e).__name__)
         return f"Error fetching shipping quote: {e}"
